@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hospital Robot</title>
+<style>
+  :root {
+    --brand: #0E5E8C; --brand-2: #1479B3; --bg: #F3F6F9; --card: #fff; --text: #13202B;
+    --muted: #5D6D7B; --line: #DCE3EA; --ok: #1F9D55; --warn: #C27C0E; --bad: #D93D42;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 16px/1.4 system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  button, input, select, textarea { font: inherit; }
+  .hidden { display: none !important; }
+
+  header { background: var(--brand); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 19px; margin: 0; flex: 1; font-weight: 600; }
+  header .back { background: none; border: 0; color: #fff; font-size: 24px; padding: 0 4px; line-height: 1; }
+  main { padding: 16px; padding-bottom: 88px; max-width: 640px; margin: 0 auto; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size: 16px; margin: 0 0 10px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-2); border-color: transparent; }
+  textarea { min-height: 70px; resize: vertical; }
+  .btn { display: block; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 600; margin-top: 16px; }
+  .btn:active { background: var(--brand-2); }
+  .btn.secondary { background: #E6EEF5; color: var(--brand); }
+  .btn.danger { background: #FBE9EA; color: var(--bad); }
+  .link { background: none; border: 0; color: var(--brand); padding: 8px 0; font-weight: 600; }
+  .error { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+
+  /* login */
+  .auth { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 24px 16px; max-width: 440px; margin: 0 auto; }
+  .logo { text-align: center; margin-bottom: 18px; }
+  .logo svg { width: 76px; height: 76px; }
+  .logo h1 { margin: 8px 0 2px; font-size: 24px; }
+  .logo p { margin: 0; color: var(--muted); }
+
+  /* robot status */
+  .robot { display: flex; gap: 14px; align-items: center; }
+  .robot .ico { width: 56px; height: 56px; border-radius: 14px; background: #E6EEF5; display: grid; place-items: center; flex: none; }
+  .robot .ico svg { width: 36px; height: 36px; }
+  .robot .name { font-weight: 600; }
+  .robot .sub { color: var(--muted); font-size: 14px; }
+  .battery { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .battery > div { height: 100%; background: var(--ok); }
+
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .s-queued { background: #EEF1F4; color: var(--muted); }
+  .s-to_pickup, .s-delivering { background: #FFF4E0; color: var(--warn); }
+  .s-delivered { background: #E3F5EA; color: var(--ok); }
+  .s-cancelled { background: #FBE9EA; color: var(--bad); }
+  .urgent { background: var(--bad); color: #fff; }
+
+  .task { display: block; width: 100%; text-align: left; border: 0; background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); color: var(--text); }
+  .task .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .task .what { font-weight: 600; }
+  .task .route { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .empty { text-align: center; color: var(--muted); padding: 32px 0; }
+
+  .stats { display: flex; gap: 10px; margin-bottom: 14px; }
+  .stats .card { flex: 1; text-align: center; margin: 0; padding: 12px 8px; }
+  .stats b { display: block; font-size: 22px; }
+  .stats span { font-size: 13px; color: var(--muted); }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; white-space: nowrap; color: var(--text); }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; }
+  .steps li { position: relative; padding: 0 0 16px 28px; color: var(--muted); }
+  .steps li::before { content: ""; position: absolute; left: 6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .steps li::after { content: ""; position: absolute; left: 10px; top: 17px; bottom: 0; width: 2px; background: var(--line); }
+  .steps li:last-child::after { display: none; }
+  .steps li.done { color: var(--text); }
+  .steps li.done::before { background: var(--ok); }
+  .steps li.now::before { background: var(--warn); box-shadow: 0 0 0 4px #FFF4E0; }
+  .steps small { display: block; color: var(--muted); }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 15px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--line); display: flex; z-index: 2; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; border: 0; padding: 10px 0 12px; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  nav button svg { width: 24px; height: 24px; }
+  nav button.on { color: var(--brand); font-weight: 600; }
+
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #13202B; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; z-index: 5; max-width: 90%; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN / REGISTER ============ -->
+<section id="auth" class="auth hidden">
+  <div class="logo">
+    <svg viewBox="0 0 108 108"><rect width="108" height="108" rx="24" fill="#0E5E8C"/><path fill="#fff" d="M52 26h4v8h-4z"/><circle cx="54" cy="22" r="4" fill="#fff"/><rect x="30" y="34" width="48" height="40" rx="6" fill="#fff"/><circle cx="44" cy="46" r="4" fill="#0E5E8C"/><circle cx="64" cy="46" r="4" fill="#0E5E8C"/><path fill="#E5484D" d="M51 56h6v4h4v6h-4v4h-6v-4h-4v-6h4z"/><path fill="#fff" d="M40 76h28v6H40z"/></svg>
+    <h1>Hospital Robot</h1>
+    <p id="authSubtitle">Sign in to send the robot</p>
+  </div>
+
+  <form id="loginForm" class="card">
+    <label for="loginUser">Username</label>
+    <input id="loginUser" autocomplete="username" autocapitalize="none" required>
+    <label for="loginPass">Password</label>
+    <input id="loginPass" type="password" autocomplete="current-password" required>
+    <div class="error" id="loginError"></div>
+    <button class="btn" type="submit">Sign in</button>
+    <button class="link" type="button" data-auth="register">Create an account</button>
+  </form>
+
+  <form id="registerForm" class="card hidden">
+    <label for="regName">Full name</label>
+    <input id="regName" autocomplete="name" required>
+    <label for="regUser">Username</label>
+    <input id="regUser" autocomplete="username" autocapitalize="none" required>
+    <label for="regRole">Role</label>
+    <select id="regRole">
+      <option>Nurse</option><option>Doctor</option><option>Pharmacist</option><option>Lab technician</option><option>Admin</option>
+    </select>
+    <label for="regWard">Ward / department</label>
+    <input id="regWard" placeholder="e.g. Ward 3B" required>
+    <label for="regPass">Password (at least 6 characters)</label>
+    <input id="regPass" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="error" id="regError"></div>
+    <button class="btn" type="submit">Create account</button>
+    <button class="link" type="button" data-auth="login">I already have an account</button>
+  </form>
+</section>
+
+<!-- ============ MAIN APP ============ -->
+<section id="app" class="hidden">
+  <header>
+    <button class="back hidden" id="backBtn" aria-label="Back">&#8592;</button>
+    <h1 id="title">Home</h1>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <div id="v-home" class="view">
+      <p style="margin:0 0 12px;color:var(--muted)">Hello, <b id="helloName" style="color:var(--text)"></b></p>
+      <div class="card">
+        <div class="robot">
+          <div class="ico"><svg viewBox="24 14 60 72"><path fill="#0E5E8C" d="M52 26h4v8h-4z"/><circle cx="54" cy="22" r="4" fill="#0E5E8C"/><rect x="30" y="34" width="48" height="40" rx="6" fill="#0E5E8C"/><circle cx="44" cy="46" r="4" fill="#fff"/><circle cx="64" cy="46" r="4" fill="#fff"/><path fill="#E5484D" d="M51 56h6v4h4v6h-4v4h-6v-4h-4v-6h4z"/><path fill="#0E5E8C" d="M40 76h28v6H40z"/></svg></div>
+          <div style="flex:1">
+            <div class="name" id="robotName">Robot</div>
+            <div class="sub" id="robotState">–</div>
+            <div class="battery"><div id="robotBattery" style="width:0"></div></div>
+            <div class="sub" id="robotBatteryText" style="margin-top:4px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="card"><b id="stActive">0</b><span>Active</span></div>
+        <div class="card"><b id="stToday">0</b><span>Today</span></div>
+        <div class="card"><b id="stTotal">0</b><span>All time</span></div>
+      </div>
+      <button class="btn" data-go="new">+ Send the robot</button>
+      <h2 style="font-size:16px;margin:22px 0 10px">Active tasks</h2>
+      <div id="activeList"></div>
+    </div>
+
+    <!-- NEW TASK -->
+    <div id="v-new" class="view hidden">
+      <form id="taskForm" class="card">
+        <label for="tType">What should it carry?</label>
+        <select id="tType">
+          <option>Medication</option><option>Lab sample</option><option>Medical supplies</option>
+          <option>Linen</option><option>Meal</option><option>Documents</option><option>Other</option>
+        </select>
+        <div class="row">
+          <div>
+            <label for="tFrom">Pick up at</label>
+            <select id="tFrom"></select>
+          </div>
+          <div>
+            <label for="tTo">Deliver to</label>
+            <select id="tTo"></select>
+          </div>
+        </div>
+        <label for="tRoom">Room / bed (optional)</label>
+        <input id="tRoom" placeholder="e.g. Room 12, bed 2">
+        <label for="tPriority">Priority</label>
+        <select id="tPriority"><option value="normal">Normal</option><option value="urgent">Urgent</option></select>
+        <label for="tNotes">Notes for the receiver (optional)</label>
+        <textarea id="tNotes" placeholder="e.g. Keep cold, hand to the nurse on duty"></textarea>
+        <div class="error" id="taskError"></div>
+        <button class="btn" type="submit">Send robot</button>
+      </form>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="v-history" class="view hidden">
+      <div class="chips" id="filters">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="active">Active</button>
+        <button class="chip" data-f="delivered">Delivered</button>
+        <button class="chip" data-f="cancelled">Cancelled</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <!-- TASK DETAIL -->
+    <div id="v-detail" class="view hidden"></div>
+
+    <!-- PROFILE / SETTINGS -->
+    <div id="v-profile" class="view hidden">
+      <div class="card">
+        <h2>My account</h2>
+        <dl id="profileInfo"></dl>
+      </div>
+      <form class="card" id="settingsForm">
+        <h2>Server</h2>
+        <p style="margin:0;color:var(--muted);font-size:14px">Leave empty to keep everything on this phone (demo mode with a simulated robot).</p>
+        <label for="sUrl">Backend address</label>
+        <input id="sUrl" placeholder="http://192.168.1.50:8000" autocapitalize="none" inputmode="url">
+        <div class="error" id="settingsMsg"></div>
+        <button class="btn secondary" type="submit">Save</button>
+      </form>
+      <button class="btn danger" id="logoutBtn">Sign out</button>
+    </div>
+  </main>
+
+  <nav>
+    <button data-go="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-go="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Send</button>
+    <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-go="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
+  </nav>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------
+   Config
+   ------------------------------------------------------------------ */
+const LOCATIONS = [
+  "Pharmacy", "Laboratory", "Central supply", "Kitchen", "Reception",
+  "Emergency", "ICU", "Ward 1A", "Ward 1B", "Ward 2A", "Ward 2B", "Ward 3A", "Ward 3B",
+  "Operating theatre", "Radiology", "Maternity", "Pediatrics"
+];
+const STEPS = [
+  { key: "queued",     label: "Queued" },
+  { key: "to_pickup",  label: "Going to pick up" },
+  { key: "delivering", label: "Delivering" },
+  { key: "delivered",  label: "Delivered" }
+];
+// Demo mode only: seconds the simulated robot spends in each step.
+const SIM_SECONDS = { queued: 8, to_pickup: 25, delivering: 35 };
+
+/* ------------------------------------------------------------------
+   Storage helpers (localStorage = this phone only)
+   ------------------------------------------------------------------ */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const backendUrl = () => (store.get("hr_backend", "") || "").replace(/\/+$/, "");
+
+// Local password hashing (demo mode only; the real backend must hash on the server).
+async function hashPassword(user, pass) {
+  const text = "hr-salt:" + user + ":" + pass;
+  if (window.crypto && crypto.subtle) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) { /* fall through */ }
+  }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  return "f" + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+}
+
+/* ------------------------------------------------------------------
+   API layer.
+   BACKEND: every function below has two paths. When a backend address
+   is set in Profile → Server, it calls the FastAPI server; otherwise it
+   uses localStorage and a simulated robot. Suggested FastAPI endpoints:
+
+     POST /auth/register   {name, username, password, role, ward} -> {token, user}
+     POST /auth/login      {username, password}                   -> {token, user}
+     GET  /robot/status                                          -> {name, state, location, battery}
+     GET  /tasks?mine=true                                       -> [task]
+     POST /tasks           {type, from, to, room, priority, notes} -> task
+     POST /tasks/{id}/cancel                                     -> task
+
+   task = {id, type, from, to, room, priority, notes, status, created_by,
+           created_at, history: [{status, at}]}   (times = ISO strings)
+   Send the token as "Authorization: Bearer <token>".
+   ------------------------------------------------------------------ */
+async function http(method, path, body) {
+  const res = await fetch(backendUrl() + path, {
+    method,
+    headers: Object.assign({ "Content-Type": "application/json" },
+      session && session.token ? { Authorization: "Bearer " + session.token } : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && (data.detail || data.message)) || ("Server error " + res.status));
+  return data;
+}
+
+const api = {
+  async register(u) {
+    if (backendUrl()) return http("POST", "/auth/register", u);   // BACKEND
+    const users = store.get("hr_users", {});
+    const key = u.username.toLowerCase();
+    if (users[key]) throw new Error("That username is already taken.");
+    users[key] = { name: u.name, username: u.username, role: u.role, ward: u.ward,
+                   pw: await hashPassword(key, u.password), created_at: new Date().toISOString() };
+    store.set("hr_users", users);
+    return { token: "local", user: publicUser(users[key]) };
+  },
+
+  async login(username, password) {
+    if (backendUrl()) return http("POST", "/auth/login", { username, password });   // BACKEND
+    const users = store.get("hr_users", {});
+    const key = username.toLowerCase();
+    const u = users[key];
+    if (!u || u.pw !== await hashPassword(key, password)) throw new Error("Wrong username or password.");
+    return { token: "local", user: publicUser(u) };
+  },
+
+  async robotStatus() {
+    if (backendUrl()) return http("GET", "/robot/status");   // BACKEND
+    const active = allLocalTasks().map(simulate).filter(isActive)
+      .sort((a, b) => (b.priority === "urgent") - (a.priority === "urgent") || a.created_at.localeCompare(b.created_at));
+    const t = active[0];
+    let battery = store.get("hr_battery", 92);
+    return {
+      name: "MediBot 1",
+      state: !t ? "Idle – ready for a task"
+            : t.status === "queued" ? "Preparing next task"
+            : t.status === "to_pickup" ? "Driving to " + t.from
+            : "Delivering to " + t.to,
+      location: !t ? "Charging dock" : t.status === "delivering" ? "On the way to " + t.to : "On the way to " + t.from,
+      battery
+    };
+  },
+
+  async listTasks() {
+    if (backendUrl()) return http("GET", "/tasks?mine=true");   // BACKEND
+    return allLocalTasks().map(simulate)
+      .filter(t => t.created_by === session.user.username)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+
+  async createTask(t) {
+    if (backendUrl()) return http("POST", "/tasks", t);   // BACKEND
+    const tasks = allLocalTasks();
+    const now = new Date().toISOString();
+    const task = Object.assign({}, t, {
+      id: "T" + Date.now().toString(36).toUpperCase(),
+      status: "queued", created_by: session.user.username, created_by_name: session.user.name,
+      created_at: now, history: [{ status: "queued", at: now }]
+    });
+    tasks.push(task);
+    store.set("hr_tasks", tasks);
+    store.set("hr_battery", Math.max(15, store.get("hr_battery", 92) - 3));
+    return task;
+  },
+
+  async cancelTask(id) {
+    if (backendUrl()) return http("POST", "/tasks/" + encodeURIComponent(id) + "/cancel");   // BACKEND
+    const tasks = allLocalTasks();
+    const i = tasks.findIndex(t => t.id === id);
+    if (i < 0) throw new Error("Task not found.");
+    const t = simulate(tasks[i]);
+    if (!isActive(t)) throw new Error("This task is already finished.");
+    t.status = "cancelled";
+    t.history.push({ status: "cancelled", at: new Date().toISOString() });
+    tasks[i] = t;
+    store.set("hr_tasks", tasks);
+    return t;
+  }
+};
+
+function publicUser(u) { return { name: u.name, username: u.username, role: u.role, ward: u.ward }; }
+function allLocalTasks() { return store.get("hr_tasks", []); }
+function isActive(t) { return t.status !== "delivered" && t.status !== "cancelled"; }
+
+// Demo mode: advance a task through the steps based on elapsed time.
+function simulate(task) {
+  if (!isActive(task)) return task;
+  const t = JSON.parse(JSON.stringify(task));
+  let at = new Date(t.history[t.history.length - 1].at).getTime();
+  const now = Date.now();
+  let idx = STEPS.findIndex(s => s.key === t.status);
+  while (idx < STEPS.length - 1) {
+    const dur = (SIM_SECONDS[STEPS[idx].key] || 0) * 1000 * (t.priority === "urgent" ? 0.6 : 1);
+    if (now < at + dur) break;
+    at += dur; idx++;
+    t.status = STEPS[idx].key;
+    t.history.push({ status: t.status, at: new Date(at).toISOString() });
+  }
+  return t;
+}
+
+/* ------------------------------------------------------------------
+   UI
+   ------------------------------------------------------------------ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtTime = iso => { const d = new Date(iso); return d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+const statusLabel = s => s === "cancelled" ? "Cancelled" : (STEPS.find(x => x.key === s) || { label: s }).label;
+
+let session = store.get("hr_session", null);
+let view = "home", stack = [], filter = "all", detailId = null, tasksCache = [];
+
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.remove("hidden");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function showAuth(which) {
+  $("app").classList.add("hidden"); $("auth").classList.remove("hidden");
+  $("loginForm").classList.toggle("hidden", which !== "login");
+  $("registerForm").classList.toggle("hidden", which !== "register");
+  $("authSubtitle").textContent = which === "login" ? "Sign in to send the robot" : "Create your staff account";
+  $("loginError").textContent = $("regError").textContent = "";
+}
+
+function startApp() {
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("helloName").textContent = session.user.name;
+  stack = []; go("home", true);
+}
+
+const TITLES = { home: "Hospital Robot", new: "Send the robot", history: "History", detail: "Task", profile: "Profile" };
+function go(v, root) {
+  if (root) stack = [];
+  else if (view !== v) stack.push(view);
+  show(v);
+}
+function show(v) {
+  view = v;
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("hidden", el.id !== "v-" + v));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.go === v));
+  $("title").textContent = TITLES[v];
+  $("backBtn").classList.toggle("hidden", stack.length === 0);
+  window.scrollTo(0, 0);
+  render();
+}
+
+// Called by MainActivity when the Android back button is pressed. Return true if handled.
+window.appBack = function () {
+  if (!$("app").classList.contains("hidden") && stack.length) {
+    show(stack.pop());
+    return true;
+  }
+  if (!$("auth").classList.contains("hidden") && !$("registerForm").classList.contains("hidden")) { showAuth("login"); return true; }
+  return false;
+};
+
+async function render() {
+  try {
+    if (view === "home") await renderHome();
+    else if (view === "history") await renderHistory();
+    else if (view === "detail") await renderDetail();
+    else if (view === "profile") renderProfile();
+  } catch (e) { toast(e.message || "Something went wrong"); }
+}
+
+function taskCard(t) {
+  return `<button class="task" data-task="${esc(t.id)}">
+    <div class="top"><span class="what">${esc(t.type)}</span>
+      <span>${t.priority === "urgent" ? '<span class="pill urgent">Urgent</span> ' : ""}<span class="pill s-${esc(t.status)}">${esc(statusLabel(t.status))}</span></span></div>
+    <div class="route">${esc(t.from)} → ${esc(t.to)}${t.room ? " · " + esc(t.room) : ""}</div>
+    <div class="route">${esc(fmtTime(t.created_at))}</div>
+  </button>`;
+}
+
+async function renderHome() {
+  const [robot, tasks] = await Promise.all([api.robotStatus(), api.listTasks()]);
+  tasksCache = tasks;
+  $("robotName").textContent = robot.name;
+  $("robotState").textContent = robot.state;
+  $("robotBattery").style.width = robot.battery + "%";
+  $("robotBattery").style.background = robot.battery < 25 ? "var(--bad)" : robot.battery < 50 ? "var(--warn)" : "var(--ok)";
+  $("robotBatteryText").textContent = "Battery " + robot.battery + "% · " + robot.location;
+  const today = new Date().toDateString();
+  const active = tasks.filter(isActive);
+  $("stActive").textContent = active.length;
+  $("stToday").textContent = tasks.filter(t => new Date(t.created_at).toDateString() === today).length;
+  $("stTotal").textContent = tasks.length;
+  $("activeList").innerHTML = active.length ? active.map(taskCard).join("")
+    : '<div class="empty">No active tasks.<br>Tap “Send the robot” to start one.</div>';
+}
+
+async function renderHistory() {
+  const tasks = await api.listTasks();
+  tasksCache = tasks;
+  const list = tasks.filter(t => filter === "all" ? true : filter === "active" ? isActive(t) : t.status === filter);
+  $("historyList").innerHTML = list.length ? list.map(taskCard).join("") : '<div class="empty">Nothing here yet.</div>';
+}
+
+async function renderDetail() {
+  const tasks = await api.listTasks();
+  tasksCache = tasks;
+  const t = tasks.find(x => x.id === detailId);
+  if (!t) { $("v-detail").innerHTML = '<div class="empty">Task not found.</div>'; return; }
+  const when = {}; (t.history || []).forEach(h => when[h.status] = h.at);
+  const cur = STEPS.findIndex(s => s.key === t.status);
+  const steps = STEPS.map((s, i) => {
+    const cls = t.status === "cancelled" ? (when[s.key] ? "done" : "") : i < cur || t.status === "delivered" ? "done" : i === cur ? "now" : "";
+    return `<li class="${cls}">${s.label}${when[s.key] ? "<small>" + esc(fmtTime(when[s.key])) + "</small>" : ""}</li>`;
+  }).join("") + (t.status === "cancelled" ? `<li class="done" style="color:var(--bad)">Cancelled<small>${esc(fmtTime(when.cancelled))}</small></li>` : "");
+  $("v-detail").innerHTML = `
+    <div class="card">
+      <div class="task" style="box-shadow:none;padding:0;margin:0">
+        <div class="top"><span class="what" style="font-size:18px">${esc(t.type)}</span>
+        <span>${t.priority === "urgent" ? '<span class="pill urgent">Urgent</span> ' : ""}<span class="pill s-${esc(t.status)}">${esc(statusLabel(t.status))}</span></span></div>
+      </div>
+      <dl style="margin-top:12px">
+        <dt>Task</dt><dd>${esc(t.id)}</dd>
+        <dt>From</dt><dd>${esc(t.from)}</dd>
+        <dt>To</dt><dd>${esc(t.to)}${t.room ? " · " + esc(t.room) : ""}</dd>
+        <dt>Sent</dt><dd>${esc(fmtTime(t.created_at))}</dd>
+        ${t.notes ? `<dt>Notes</dt><dd>${esc(t.notes)}</dd>` : ""}
+      </dl>
+    </div>
+    <div class="card"><h2>Progress</h2><ul class="steps">${steps}</ul></div>
+    ${isActive(t) ? '<button class="btn danger" id="cancelTask">Cancel task</button>' : ""}`;
+  const c = $("cancelTask");
+  if (c) c.onclick = async () => {
+    if (!confirm("Cancel this task? The robot will stop and return.")) return;
+    try { await api.cancelTask(t.id); toast("Task cancelled"); render(); } catch (e) { toast(e.message); }
+  };
+}
+
+function renderProfile() {
+  const u = session.user;
+  $("profileInfo").innerHTML = `<dt>Name</dt><dd>${esc(u.name)}</dd><dt>Username</dt><dd>${esc(u.username)}</dd>
+    <dt>Role</dt><dd>${esc(u.role)}</dd><dt>Ward</dt><dd>${esc(u.ward)}</dd>
+    <dt>Mode</dt><dd>${backendUrl() ? "Connected to server" : "Demo (this phone only)"}</dd>`;
+  $("sUrl").value = backendUrl();
+  $("settingsMsg").textContent = "";
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll("[data-auth]").forEach(b => b.onclick = () => showAuth(b.dataset.auth));
+
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("loginError").textContent = "";
+  try {
+    session = await api.login($("loginUser").value.trim(), $("loginPass").value);
+    store.set("hr_session", session); $("loginPass").value = ""; startApp();
+  } catch (err) { $("loginError").textContent = err.message || "Could not sign in."; }
+};
+
+$("registerForm").onsubmit = async e => {
+  e.preventDefault();
+  $("regError").textContent = "";
+  const u = { name: $("regName").value.trim(), username: $("regUser").value.trim(), role: $("regRole").value,
+              ward: $("regWard").value.trim(), password: $("regPass").value };
+  if (!/^[A-Za-z0-9._-]{3,30}$/.test(u.username)) { $("regError").textContent = "Username: 3–30 letters, numbers, dots, dashes or underscores."; return; }
+  if (u.password.length < 6) { $("regError").textContent = "Password must be at least 6 characters."; return; }
+  try {
+    session = await api.register(u);
+    store.set("hr_session", session); $("registerForm").reset(); startApp(); toast("Welcome, " + u.name);
+  } catch (err) { $("regError").textContent = err.message || "Could not create the account."; }
+};
+
+document.querySelectorAll("nav [data-go], #v-home [data-go]").forEach(b => b.onclick = () => go(b.dataset.go, b.closest("nav") != null));
+$("backBtn").onclick = () => window.appBack();
+
+document.addEventListener("click", e => {
+  const card = e.target.closest("[data-task]");
+  if (card) { detailId = card.dataset.task; go("detail"); }
+});
+
+$("filters").onclick = e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  filter = c.dataset.f;
+  document.querySelectorAll("#filters .chip").forEach(x => x.classList.toggle("on", x === c));
+  renderHistory();
+};
+
+$("taskForm").onsubmit = async e => {
+  e.preventDefault();
+  $("taskError").textContent = "";
+  const t = { type: $("tType").value, from: $("tFrom").value, to: $("tTo").value, room: $("tRoom").value.trim(),
+              priority: $("tPriority").value, notes: $("tNotes").value.trim() };
+  if (t.from === t.to) { $("taskError").textContent = "Pick-up and delivery must be different places."; return; }
+  try {
+    const created = await api.createTask(t);
+    $("tRoom").value = $("tNotes").value = ""; $("tPriority").value = "normal";
+    toast("Robot is on its way");
+    detailId = created.id; stack = ["home"]; show("detail");
+  } catch (err) { $("taskError").textContent = err.message || "Could not send the robot."; }
+};
+
+$("settingsForm").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("sUrl").value.trim();
+  if (url && !/^https?:\/\/\S+$/.test(url)) { $("settingsMsg").textContent = "Start the address with http:// or https://"; return; }
+  store.set("hr_backend", url);
+  // BACKEND: local accounts are not valid on the server, so sign out when the mode changes.
+  session = null; store.del("hr_session");
+  toast(url ? "Server saved. Sign in with your server account." : "Demo mode on.");
+  showAuth("login");
+};
+
+$("logoutBtn").onclick = () => {
+  if (!confirm("Sign out of Hospital Robot?")) return;
+  session = null; store.del("hr_session"); showAuth("login");
+};
+
+/* ---------- start ---------- */
+(function init() {
+  const opts = LOCATIONS.map(l => `<option>${esc(l)}</option>`).join("");
+  $("tFrom").innerHTML = opts; $("tTo").innerHTML = opts;
+  $("tFrom").value = "Pharmacy"; $("tTo").value = "Ward 1A";
+  if (session && session.user) startApp(); else showAuth("login");
+  // Refresh live status every 3 s while a live screen is open.
+  setInterval(() => {
+    if (!$("app").classList.contains("hidden") && (view === "home" || view === "detail" || view === "history")) render();
+  }, 3000);
+})();
+</script>
+</body>
+</html>
